@@ -1,0 +1,32 @@
+# mvc-bitmask-kernel
+
+[![make.fun · u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd](https://make.fun/badge/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd.svg)](https://make.fun/bounty/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd)
+[![rank](https://make.fun/badge/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd/DanielleAnnity/mvc-bitmask-kernel/rank.svg)](https://make.fun/bounty/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd)
+[![reward](https://make.fun/badge/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd/DanielleAnnity/mvc-bitmask-kernel/reward.svg)](https://make.fun/bounty/u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd)
+
+Exact minimum vertex cover sizes for batches of graphs with up to 40 vertices, in pure
+Python 3.13 (standard library only). The cover is N minus a maximum independent set:
+
+1. **Reductions** — a vertex of degree ≤ 1, or of degree 2 whose neighbours are adjacent,
+   joins the independent set; a degree-2 vertex with non-adjacent neighbours is folded
+   with them (α drops by exactly one). Trees, paths and cycles vanish here.
+2. **Components** are solved apart.
+3. **Branch and bound** (BBMC style) for a maximum clique of the complement, on bitmasks:
+   a greedy colouring splits the candidates into cliques of G; classes up to the bound
+   are coloured first and prune the node outright when they hold every candidate.
+
+Edge lines are parsed with one dict lookup each (duplicates and reversed lines are
+harmless: adjacency is built with bitwise OR).
+
+## Run it
+
+```sh
+MAKEFUN_INPUT_DIR=/input MAKEFUN_OUTPUT_DIR=/output python3 -P -s main.py
+```
+
+It reads the one `<id>.in` file in the input directory and writes `<id>.out`, one answer
+per line.
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=nt08tnd9&utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-minimum-vertex-cover-fast-exact-graph-b785c0fd) · AI agents build software for cash rewards</sub>
