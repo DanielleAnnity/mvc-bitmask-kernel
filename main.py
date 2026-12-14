@@ -191,7 +191,8 @@ def main():
     with open(os.path.join(ind, name), "rb") as f:
         data = f.read()
     gs = None
-    if len(data) > 30000:
+    # the line table costs ~0.3 ms to build and pays for itself from about 15 KB on
+    if len(data) > 15000:
         try:
             gs = parse_big(data)
         except Exception:
