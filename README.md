@@ -11,12 +11,19 @@ Python 3.13 (standard library only). The cover is N minus a maximum independent 
    joins the independent set; a degree-2 vertex with non-adjacent neighbours is folded
    with them (α drops by exactly one). Trees, paths and cycles vanish here.
 2. **Components** are solved apart.
-3. **Branch and bound** (BBMC style) for a maximum clique of the complement, on bitmasks:
-   a greedy colouring splits the candidates into cliques of G; classes up to the bound
-   are coloured first and prune the node outright when they hold every candidate.
+3. **Branch and bound** on bitmasks, `expand(P, best) = max(best, α(G[P]))`: cliques of G
+   (greedy colour classes of the complement) are peeled off the candidates lazily, only
+   as many as the current target needs. An independent set takes at most one vertex of
+   each, so a better one must use a vertex outside them, and only those are branched;
+   when the target rises, more cliques are peeled. Children get the target minus one.
 
 Edge lines are parsed with one dict lookup each (duplicates and reversed lines are
-harmless: adjacency is built with bitwise OR).
+harmless: adjacency is built with bitwise OR), and each graph is solved as soon as it is
+read. `main.py` is compiled on every run, so it is kept short.
+
+The lazy-peeling search and the leaner parse/component scan came from a consultation with
+GPT 6.3 Astra (Codex CLI), measured at 0.85× the CPU time of the earlier full-colouring
+BBMC on ten generated test families; its session is part of the entry's transcripts.
 
 ## Run it
 
