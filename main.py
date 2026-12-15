@@ -26,12 +26,11 @@ def solve_batch(data):
         prefix = label + b" "
         for suffix, v, bv in items:
             table[prefix + suffix] = (u, bv, v, bu)
-    get = table.__getitem__
-    lines = data.split(b"\n")
-    t = int(lines[0])
+    get = table.get
+    lines = data.splitlines()
     p = 1
     out = []
-    for _ in range(t):
+    for _ in range(int(lines[0])):
         n, m = lines[p].split()
         n = int(n)
         m = int(m)
@@ -45,10 +44,12 @@ def solve_batch(data):
     return out
 
 
-def expand(P, best, A1, B1=B1):
-    """Return max(best, alpha(G[P])) for a nonempty P; the root passes best = 0.
+def expand(P, best, A1, L, B1=B1):
+    """Return max(best, alpha(G[P])) for any P; the root passes best = 0.
 
-    (Search from GPT 6.3 Astra's consultation, measured 0.86x of the full-colouring BBMC.)
+    Each subtracted bit belongs to the mask. In a clique we always pick the
+    highest bit of U, then the highest bit of Q. Only lower neighbours matter
+    for each intersection. Branches still consult the full adjacency A1.
     P - U is always covered by `used` disjoint cliques of G, and an independent set takes
     at most one vertex of each, so once used == best a better set needs a vertex of U.
     Cliques are peeled lazily: only as many as the target needs, more when it rises.
@@ -58,43 +59,61 @@ def expand(P, best, A1, B1=B1):
         R = P
         while R:
             v = R.bit_length()
-            R &= ~(A1[v] | B1[v])
+            R -= (R & A1[v]) + B1[v]
             best += 1
     U = P
     used = 0
     while U:
-        while used < best:
+        # B1[0] and L[0] are zero, so a second peel on empty U is harmless.
+        stop = best - 1
+        while used < stop:
             v = U.bit_length()
-            U ^= B1[v]
-            Q = U & A1[v]
+            U -= B1[v]
+            Q = U & L[v]
             while Q:
                 v = Q.bit_length()
-                U ^= B1[v]
-                Q &= A1[v]
+                U -= B1[v]
+                Q &= L[v]
+            v = U.bit_length()
+            U -= B1[v]
+            Q = U & L[v]
+            while Q:
+                v = Q.bit_length()
+                U -= B1[v]
+                Q &= L[v]
+            if not U:
+                return best
+            used += 2
+        if used == stop:
+            v = U.bit_length()
+            U -= B1[v]
+            Q = U & L[v]
+            while Q:
+                v = Q.bit_length()
+                U -= B1[v]
+                Q &= L[v]
             if not U:
                 return best
             used += 1
         # branch on the highest vertex of U: take it (target one less below), then drop it
         v = U.bit_length()
         b = B1[v]
-        P ^= b
-        NP = P & ~A1[v]
-        if NP:
-            best = 1 + expand(NP, best - 1, A1)
-        U ^= b
+        P -= b
+        best = 1 + expand(P - (P & A1[v]), best - 1, A1, L)
+        U -= b
     return best
 
 
 def solve(n, A1, B1=B1):
     mask = (1 << n) - 1
     res = 0
-    while True:
-        before = mask
-        m = mask
+    before = 0
+    while before != mask:
+        before = m = mask
         while m:
             v = m.bit_length()
             b = B1[v]
-            m ^= b
+            m -= b
             a = A1[v] & mask
             d = a.bit_count()
             if d > 2:
@@ -102,23 +121,18 @@ def solve(n, A1, B1=B1):
             res += 1
             if d < 2 or A1[a.bit_length()] & (a & -a):
                 # degree <= 1, or two adjacent neighbours: N[v] is a clique, take v
-                mask &= ~(a | b)
+                mask -= a + b
             else:
                 # degree 2, u and w apart: fold u, v, w into v (alpha drops by one)
                 u = a.bit_length()
-                w = (a & -a).bit_length()
-                nx = (A1[u] | A1[w]) & mask & ~(a | b)
-                A1[v] = nx
-                keep = ~a
-                y = nx
+                w = (a - B1[u]).bit_length()
+                mask -= a
+                y = A1[v] = (A1[u] | A1[w]) & (mask - b)
                 while y:
                     z = y.bit_length()
-                    y ^= B1[z]
-                    A1[z] = (A1[z] & keep) | b
-                mask &= keep
+                    y -= B1[z]
+                    A1[z] |= b  # removed vertices stay outside the active mask
             m &= mask
-        if mask == before:
-            break
     # components: `left` holds the vertices not yet processed; once every one of them is
     # on the frontier they all belong to this component and the scan can stop
     while mask:
@@ -126,11 +140,12 @@ def solve(n, A1, B1=B1):
         front = B1[mask.bit_length()]
         while front and front != left:
             v = front.bit_length()
-            left ^= B1[v]
+            left -= B1[v]
             front = (front | A1[v]) & left
-        if front:
-            left = 0
-        res += expand(mask ^ left, 0, A1)
+        left -= front
+        # For v <= 31 all lower bits fit in one 30-bit integer digit.
+        L = [a & 1073741823 for a in A1[:32]] + A1[32:]
+        res += expand(mask - left, 0, A1, L)
         mask = left
     return n - res
 
@@ -140,8 +155,7 @@ def main():
     outd = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     name = [f for f in os.listdir(ind) if f.endswith(".in")][0]
     with open(os.path.join(ind, name), "rb") as f:
-        data = f.read()
-    out = solve_batch(data)
+        out = solve_batch(f.read())
     with open(os.path.join(outd, name[:-3] + ".out"), "w") as f:
         f.write("\n".join(map(str, out)) + "\n")
 

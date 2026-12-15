@@ -23,7 +23,11 @@ read. `main.py` is compiled on every run, so it is kept short.
 
 The lazy-peeling search and the leaner parse/component scan came from a consultation with
 GPT 6.3 Astra (Codex CLI), measured at 0.85× the CPU time of the earlier full-colouring
-BBMC on ten generated test families; its session is part of the entry's transcripts.
+BBMC on ten generated test families. A second consultation cut the cost of each search
+node without changing the search: bits are cleared by subtraction, the clique peel uses
+neighbour masks cut to the 30 low bits where only lower vertices can matter (one CPython
+integer digit), and the peel takes two cliques a step (0.90× the CPU time of the previous
+version on unseen generated families). Both sessions are part of the entry's transcripts.
 
 ## Run it
 
